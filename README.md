@@ -76,3 +76,9 @@ The checks establish primitive semantics and logical resource counts. We did not
 GitHub user dIHlHIb. Proofs, programs and text were produced with heavy use of AI systems. Two independent AI reviews re-derived the site bounds and tested the pairing rules. The first checked every circuit and added the tile depth classification and the ABC comparison. No human expert or journal has reviewed this work.
 
 [MIT for code and CC BY 4.0 for original text](LICENSE) · [Citation metadata](CITATION.cff) · [Paper source](paper.tex)
+
+## Partial Lean proof
+
+Lean proves that all 49 supplied circuits compute the stated function on every input: the 29 selected sums, the sixteen 3×3 and 4×2 multipliers in their stated signedness, and the four wider products. It does **not** prove any of the minimum claims. The lower bounds on sites and levels, the site and level counts, the synthesis comparisons and the external tables rest on the paper and the Python programs.
+
+Run `sh check.sh` with Python 3 and Lean 4.19.0 on PATH, or set `LEAN` to the executable. It takes well under a minute. See [STATUS.md](STATUS.md) for the statement comparison and [AXIOMS.txt](AXIOMS.txt) for the dependencies.
