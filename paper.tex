@@ -1,0 +1,211 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,xcolor}
+\definecolor{navy}{HTML}{18344A}
+\definecolor{green}{HTML}{006B63}
+\definecolor{rulegray}{HTML}{9DAFB7}
+\setlength{\textwidth}{468pt}
+\setlength{\textheight}{660pt}
+\setlength{\oddsidemargin}{0pt}
+\setlength{\topmargin}{-31pt}
+\setlength{\headheight}{15pt}
+\setlength{\headsep}{18pt}
+\setlength{\footskip}{30pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{12pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\heading}[1]{\par{\color{navy}\sffamily\bfseries\LARGE #1\par}\nobreak}
+\newcommand{\sectionhead}[1]{\par\vskip4pt{\color{green}\sffamily\large\bfseries #1\par}\nobreak}
+\newcommand{\key}[1]{{\sffamily\color{navy}\bfseries #1}}
+\newcommand{\labelrow}[1]{{\sffamily\color{green}\bfseries\small #1}}
+\newcommand{\ruling}{\par\vspace{1pt}{\color{rulegray}\hrule height 0.55pt}\vspace{2pt}}
+\newcommand{\idx}[1]{\texttt{#1}}
+\newcommand{\running}{TILES}
+\makeatletter
+\def\@oddhead{\small\sffamily\color{navy}FPGA ARITHMETIC\hfill\color{green}\bfseries\thepage\quad \running}
+\def\@oddfoot{\small\sffamily\color{navy}GitHub user dIHlHIb\hfill Certified LUT multipliers\qquad\thepage\enspace/\enspace3}
+\makeatother
+\ifdefined\pdfinfo
+  \pdfinfo{/Author (dIHlHIb) /Title (Exact small multiplier tiles on dual-output FPGA LUTs)}
+\fi
+\begin{document}
+\raggedbottom
+\heading{Exact small multiplier tiles on dual-output FPGA LUTs}
+\key{GitHub user dIHlHIb}
+
+B\"ottcher and Kumm [1] use incomplete tiles to build multipliers. Fiege et al.\ [2]
+search for arithmetic blocks using quantified Boolean formulas. Their public Virtex
+table [3] lists four basic logic elements for each of 29 masks studied here.
+Each element budgets one LUT position plus associated resources. The sweep
+enables carry logic and a transparent-latch option but leaves
+routing from earlier LUTs to later LUT inputs disabled.
+
+\key{Result.} Allowing such routing, we implement every selected mask in
+\textbf{three LUTs without dedicated carry}. Three is optimal in the model below.
+At that cost, 28 masks require two levels and one requires three. These are
+selected successes. Different wiring and carry rules prevent a direct savings
+claim against [3]. We also tested four Yosys and ABC runs under our LUT-only
+rules. Our circuits use one fewer site than the best packed map on 25 masks
+and tie on four.
+
+\sectionhead{The function and the cost unit}
+For unsigned words $x$ of four bits and $y$ of three bits, a mask $M$ selects
+partial products. Rows run from $y_0$ to $y_2$ and columns from $x_0$ to $x_3$.
+The required output is the entire six-bit sum
+\[
+  T_M(x,y)=\sum_{j=0}^{2}\sum_{i=0}^{3}M_{ji}\,2^{i+j}x_i y_j .
+\]
+One site is one 7-series LUT position [4]. A single output may depend on six
+inputs. On a LUT6\_2 let $a=\sum_{i=0}^4 2^i I_i$. Then O5 reads INIT$[a]$
+and O6 reads INIT$[a+32 I_5]$. Allow constants, ordinary acyclic connections
+between sites and fanout. Neither output may feed its own site. Exclude
+dedicated carry, hard multiplexers, DSPs and storage. Depth is the longest path in sites from an input to an output.
+
+\sectionhead{A three-site certificate}
+The two eight-term masks are shown below. The other 27 have seven terms.
+Identifiers are line numbers in [3]. Pairs give the O5 and O6 bit indices.
+\begin{center}
+\begin{tabular}{@{}rll@{}}
+\labelrow{Row}&\labelrow{Mask}&\labelrow{Pairs in order}\\ \hline
+21860 & \idx{1110/1111/0010} & $(0,1), (2,3), (4,5)$\\
+24389 & \idx{1101/1100/1101} & $(0,5), (1,2), (3,4)$
+\end{tabular}
+\end{center}
+For row 21860, tie $I_5$ high throughout. The last LUT uses $p_3$ from the second.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\labelrow{Pins $I_0$ to $I_4$}&\labelrow{O5, O6}&\labelrow{INIT in hexadecimal}\\ \hline
+$x_0,x_1,y_0,y_1,0$ & $p_0,p_1$ & \idx{00006AC00000A0A0}\\
+$x_0,x_1,x_2,y_0,y_1$ & $p_2,p_3$ & \idx{38F00000B4CCF000}\\
+$x_2,x_3,y_1,y_2,p_3$ & $p_4,p_5$ & \idx{8000A08060C0CA60}
+\end{tabular}
+\end{center}
+\key{Minimality.} Across the 128 rows of each tile, the six output columns
+are distinct, nonconstant and different from all inputs. All vanish at zero,
+so no two coincide up to inversion. Six required pins force three sites.
+
+\newpage
+\renewcommand{\running}{LOWER BOUNDS}
+\heading{Which two bits can share a site?}
+Apply the same six-pin argument to full $3\times3$ and $4\times2$ multiplication,
+with each operand independently unsigned (u) or two's complement (s).
+The 64 rows pass the same distinctness test in each of the eight cases.
+Three sites would therefore have to produce two new product bits each.
+There is no room for a separate intermediate signal.
+
+\sectionhead{An exhaustive test for the next pair}
+Keep a set $D$ of bit indices already produced. Available wires are the primary
+inputs and those bits. For the three-site lower bound grant even free wire
+inversions. Try every five-element subset of available wires as the shared pins.
+Pad unused, repeated or constant pins with ignored wires. If the selector
+is a distinct live wire, leave it out of the padding. At least six inputs exist.
+Pin order and common-pin inversions just permute addresses.
+
+Group truth rows by their five-bit address. Try either order $f,g$ for two remaining
+bits. The O5 bit $f$ must be constant in each group. If $g$ also is, use $I_5=1$.
+Otherwise try each additional wire as $I_5$, in either polarity. On $I_5=0$,
+$f$ and $g$ must agree everywhere or disagree everywhere, since a fixed output
+inversion is free. On $I_5=1$, $g$ must be constant within each group.
+These conditions suffice by writing $f$ into the lower half and the appropriate
+polarity of $g$ into the upper half. If the selector is constant or repeats a shared pin, both functions depend only
+on the common address, so tying it high suffices.
+
+Start at $D=\emptyset$. For every feasible pair extend $D$ by both indices.
+Equal sets can be merged because all future choices depend only on available
+functions. Induction over a topological order covers every three-site network.
+The table gives the number of distinct sets after each step, in order $1,2,3$.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\labelrow{Operand widths}&\labelrow{uu}&\labelrow{su}&\labelrow{us}&\labelrow{ss}\\ \hline
+$3\times3$ & $1,0,0$ & $2,0,0$ & $2,0,0$ & $1,0,0$\\
+$4\times2$ & $3,1,0$ & $5,1,0$ & $4,3,0$ & $3,0,0$
+\end{tabular}
+\end{center}
+\key{Four sites suffice.} For unsigned $3\times3$, pair $p_0$ with a helper $h$,
+table \idx{6EC0} on $x_0,x_2,y_0,y_2$ in low-to-high address order.
+Decode $p_1,p_2$ from $h$ and the bottom two bits of each operand, and $p_4,p_5$
+from $h$ and the top two of each. Compute $p_3$ directly. For the other seven
+cases pair $p_0,p_1$, compute $p_2,p_3$ separately and use $p_3$ with the top
+two bits of each operand for $p_4,p_5$. All INITs are in \idx{products.v}.
+
+\sectionhead{Depth at minimum cost}
+For one level, use primary wires only and forbid free inversion. Any bit depending
+on seven inputs is impossible. Otherwise the minimum is six minus the maximum
+number of disjoint feasible pairs, since every unpaired bit fits one LUT.
+For the full products this gives five except for $4\times2$ su, where pairs
+$(0,5)$ and $(1,2)$ give four. For 26 masks it gives four. In rows 15576, 15610
+and 15624, $p_4,p_5$ each depend on seven inputs.
+
+Only row 15624 needs a third level at three sites. Even granting inversions,
+the first pair can only be $(0,1),(0,2)$ or $(1,2)$. They overlap, so only one
+site can be first. Only $(0,1)$ permits a second pair, and only $(2,3)$ then fits.
+Thus $(4,5)$ must follow it. The supplied chains attain every stated depth.
+
+\newpage
+\renewcommand{\running}{COMPARISONS}
+\heading{Arithmetic synthesis and output pairing}
+The older Vivado numbers [1, Table II] cover complete unsigned multipliers
+generated by tiling, including the logic to combine the tiles. They allow carry
+chains. The Virtex table [3] already lists four elements for unsigned $3\times3$
+and $4\times2$. FloPoCo [5] also has a four-LUT $3\times3$ entry using carry.
+For $4\times3$ through $6\times3$, Intel designs [6] report 6, 7 and 8 in an
+architecture with two arithmetic bits per logic module. Those figures do not
+measure the LUT-only model here.
+
+\begin{center}
+\begin{tabular}{@{}lrrrrrrr@{}}
+&\labelrow{Vivado}&\multicolumn{4}{c}{\labelrow{Yosys + ABC, after pairing}}&
+\multicolumn{2}{c}{\labelrow{Our circuits}}\\
+\labelrow{Unsigned}&\labelrow{[1]}&\labelrow{6}&\labelrow{6 area}&\labelrow{5}&\labelrow{5 area}&\labelrow{Sites}&\labelrow{Levels}\\ \hline
+$3\times3$ &5&5&5&7&6&4&2\\
+$4\times2$ &5&5&5&6&4&4&2\\
+$4\times3$ &9&9&9&8&8&7&4\\
+$5\times3$ &12&13&12&10&11&10&6\\
+$6\times3$ &14&16&15&13&13&13&8
+\end{tabular}
+\end{center}
+\key{Protocol.} Yosys 0.72+post synthesized arithmetic RTL without ABC.
+We sent each BLIF separately to ABC 1.01 using a six-input unit-cost library,
+with \idx{if} or \idx{if -K 5}, each with and without \idx{-a}. The numbers 6 and 5
+denote the mapping settings. We checked all truth rows of every mapped network.
+
+ABC returns single-output nodes. For the fixed local truth tables, recursively
+schedule one ready node or two compatible ready nodes, taking the least cost
+over all choices. A pair fits on at most five combined inputs. With six, one function
+must ignore a pin and both functions must agree when that pin is zero.
+Use it as $I_5$ and store the other cofactor in the upper half. Every legal
+packing has a first ready site, so recursion covers all acyclic pairings
+with ordinary wires and no rewriting.
+The best of the four maps uses three sites on 16795, 16798, 20342 and 21271,
+and four on the other 25. The $5\times3$ and $6\times3$ counts also tie.
+
+\sectionhead{Wider constructions and limits}
+Extend a $k\times3$ unsigned product by adding $2^k x_k y$.
+The low $k$ bits pass through. Each of the next three positions needs one
+dual LUT for the sum and carry of the old bit, a gated $y$ bit and the incoming
+carry. This gives $4+3(n-3)$ sites for $n\times3$ when $n\geq3$. 
+For signed $4\times4$, let $A,B$ be the low three-bit unsigned words. Compute
+$AB-8x_3B$ in seven bits. Then subtract $8y_3(A-8x_3)$ modulo 256.
+At the top bit XOR the borrow with the two sign extensions. This costs
+$4+3+4=11$ sites at six levels. These wider counts are upper bounds.
+No claim concerns global priority, slice utilization, routing, timing or power.
+
+\key{Reproduction.} Run \idx{./reproduce.sh}. The source evaluator decodes
+INITs on 5,888 module-input combinations. A separate Yosys flow checks counts
+and SAT equivalence of all 49 reloaded primitive networks. See the README
+for the exact snapshots, code paths, versions and negative tests.
+
+\ruling
+{\small\raggedright
+\key{Sources.} [1] B\"ottcher and Kumm, ARITH 2024, arXiv:2405.02047.
+[2] Fiege et al., ACM TRETS, doi:10.1145/3873112.
+[3] FPGA logic model, \idx{mult/summary.txt} and Virtex scripts, \idx{f01560252512}.
+[4] AMD UG953, LUT6\_2, and UG474.
+[5] FloPoCo, \idx{tilesXilinxGen7}, \idx{b3d4118ebeb1}.
+[6] Langhammer and Baeckler, ARITH 2018, Table II and Sec.\ IV.\par
+\key{Disclosure.} Proofs, programs and text were produced with heavy use of AI systems.
+Two independent AI reviews re-derived the site bounds and tested the pairing rules.
+No human expert or journal has reviewed this work.\par}
+\end{document}
