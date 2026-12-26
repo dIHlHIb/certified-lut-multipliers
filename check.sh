@@ -15,7 +15,8 @@ lean = shutil.which(os.environ.get("LEAN","lean"))
 if not lean:
     raise SystemExit("Set LEAN to the executable for Lean 4.19.0.")
 lean = os.path.abspath(lean)
-env = dict(os.environ, LEAN_PATH=".", LEAN_NUM_THREADS="1")
+env = dict(os.environ, LEAN_PATH=".", LEAN_NUM_THREADS="1",
+           ELAN_TOOLCHAIN=os.environ.get("ELAN_TOOLCHAIN", "leanprover/lean4:v4.19.0"))
 version = subprocess.check_output([lean,"--version"],text=True,env=env)
 if "version 4.19.0," not in version:
     raise SystemExit("Expected Lean 4.19.0")
@@ -26,18 +27,22 @@ forbidden = re.compile(r"\b(sorry|sorryAx|admit|axiom|unsafe|implemented_by|exte
                        r"elab_rules|run_cmd|run_tac|ofReduceBool)\b")
 report = []
 with tempfile.TemporaryDirectory() as work:
-    for file in sorted(Path("lean").glob("*.lean")):
+    base = [Path("lean") / (name + ".lean") for name in ("Products", "Tiles", "Wide")]
+    models = [Path("lean/Model.lean"), Path("lean/Optimal.lean")]
+    if set(base + models) != set(Path("lean").glob("*.lean")):
+        raise SystemExit("Unexpected Lean file list")
+    for file in base + models:
         source = file.read_text()
         match = forbidden.search(source)
         if match:
             raise SystemExit(f"{file} contains {match[0]}")
-        if not include_sat:
+        if not include_sat and file in base:
             source, n = re.subn(r"(?m)^example [^\n]+\n  unfold [^\n]+\n  bv_decide\n", "", source)
             if n != source.count("\ntheorem ") or "bv_decide" in source:
                 raise SystemExit("Unexpected SAT example layout")
         (Path(work)/file.name).write_text(source)
         print("Checking", file, flush=True)
-        result = subprocess.run([lean,"-j1","-DwarningAsError=true",file.name],
+        result = subprocess.run([lean,"-j1","-DwarningAsError=true","-o",file.stem+".olean",file.name],
                                 cwd=work,env=env,stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT,text=True)
         print(result.stdout,end="",flush=True)

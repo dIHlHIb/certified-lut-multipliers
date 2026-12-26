@@ -33,7 +33,7 @@ The second module returns x times y. The first returns the full selected sum. Ea
 
 ## Reproduce offline
 
-From this directory run the following command with a POSIX shell, Python 3.10+ with assertions enabled, Yosys including the Xilinx libraries, and `yosys-abc` on PATH. No Python packages, network access or proprietary tools are required. A serial run took about 12 seconds with Yosys 0.72+post (ce77108c5) and Berkeley ABC 1.01 (build dated 15 December 2026). Mapping results can vary by version.
+From this directory run the following command with a POSIX shell, Python 3.10+ with assertions enabled, Yosys including the Xilinx libraries, and `yosys-abc` on PATH. No Python packages, network access or proprietary tools are required. The reported synthesis checks used Yosys 0.72+post (ce77108c5) and Berkeley ABC 1.01 (build dated 15 December 2026). Mapping results can vary by version.
 
 ```sh
 ./reproduce.sh
@@ -73,12 +73,14 @@ The checks establish primitive semantics and logical resource counts. We did not
 
 ## Authorship and review
 
-GitHub user dIHlHIb. Proofs, programs and text were produced with heavy use of AI systems. Two independent AI reviews re-derived the site bounds and tested the pairing rules. The first checked every circuit and added the tile depth classification and the ABC comparison. No human expert or journal has reviewed this work.
+GitHub user dIHlHIb. Proofs, programs and text were produced with heavy use of AI systems. For the original version, two independent AI reviews re-derived the site bounds and tested the pairing rules. The first checked every circuit and added the tile depth classification and the ABC comparison. The new site-count proofs and documentation are AI-assisted. An independent AI reader compared the added Lean statements with the text. No human expert or journal has reviewed this work.
 
 [MIT for code and CC BY 4.0 for original text](LICENSE) · [Citation metadata](CITATION.cff) · [Paper source](paper.tex)
 
 ## Partial Lean proof
 
-Lean proves that all 49 supplied circuits compute the stated function on every input: the 29 selected sums, the sixteen 3×3 and 4×2 multipliers in their stated signedness, and the four wider products. It does **not** prove any of the minimum claims. The lower bounds on sites and levels, the site and level counts, the synthesis comparisons and the external tables rest on the paper and the Python programs.
+Lean proves the 49 translated BitVec circuits correct on all inputs. These cover the 29 selected sums, sixteen 3×3 and 4×2 multipliers and four wider products. Python checks the correspondence to the supplied Verilog. HDL and physical device semantics are outside the proof.
 
-Run `sh check.sh` with Python 3 and Lean 4.19.0 on PATH, or set `LEAN` to the executable. It takes well under a minute. See [STATUS.md](STATUS.md) for the statement comparison and [AXIOMS.txt](AXIOMS.txt) for the dependencies.
+For **all 29 tiles**, Lean proves an exact minimum of three sites with unrestricted acyclic routing in the LUT model. The witnesses have two levels except for row 15624, which has three. The depth lower bounds, full-product site minima, synthesis comparisons and external tables remain outside Lean.
+
+Run `sh check.sh` with Python 3 and Lean 4.19.0 on PATH, or set `LEAN` to the executable. See [STATUS.md](STATUS.md) for the statement comparison, [the build guide](lean/README.md) for the site model and [AXIOMS.txt](AXIOMS.txt) for the dependencies.
