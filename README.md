@@ -73,14 +73,18 @@ The checks establish primitive semantics and logical resource counts. We did not
 
 ## Authorship and review
 
-GitHub user dIHlHIb. Proofs, programs and text were produced with heavy use of AI systems. For the original version, two independent AI reviews re-derived the site bounds and tested the pairing rules. The first checked every circuit and added the tile depth classification and the ABC comparison. The new site-count proofs and documentation are AI-assisted. An independent AI reader compared the added Lean statements with the text. No human expert or journal has reviewed this work.
+GitHub user dIHlHIb. Proofs, programs and text were produced with heavy use of AI systems. For the original version, two independent AI reviews re-derived the site bounds and tested the pairing rules. The first checked every circuit and added the tile depth classification and the ABC comparison. The earlier site-count proofs and documentation were AI-assisted. An independent AI reader compared the earlier Lean statements with the text. No human expert or journal has reviewed this work.
 
 [MIT for code and CC BY 4.0 for original text](LICENSE) · [Citation metadata](CITATION.cff) · [Paper source](paper.tex)
 
-## Partial Lean proof
+## Lean proof of the exact costs
 
 Lean proves the 49 translated BitVec circuits correct on all inputs. These cover the 29 selected sums, sixteen 3×3 and 4×2 multipliers and four wider products. Python checks the correspondence to the supplied Verilog. HDL and physical device semantics are outside the proof.
 
-For **all 29 tiles**, Lean proves an exact minimum of three sites with unrestricted acyclic routing in the LUT model. The witnesses have two levels except for row 15624, which has three. The depth lower bounds, full-product site minima, synthesis comparisons and external tables remain outside Lean.
+[The statement](lean/Claims.lean) and [the theorem](lean/Core.lean) cover the first five rows of the cost table. In the acyclic LUT model, each of the **29 selected tiles** requires exactly three sites. At three sites the minimum depth is two for 28 masks and three for row 15624. Every 3×3 and 4×2 product needs exactly four sites across all sign choices. At one level the minimum is five except for signed x times unsigned y at 4×2, which needs four.
+
+Lean checks explicit site lists, the depths of their six output ports and all input rows. It also verifies the [separating row certificates](certificates.py) against arbitrary acyclic circuits, including variable sixth pins. The certificate generator is outside the trusted proof. The stronger free-inversion experiment, the exact one-level classification for tiles, the resource counts for wider products, synthesis comparisons and external tables remain outside this theorem.
+
+Author dIHlHIb. The proof additions and text are AI-made and have had no human review.
 
 Run `sh check.sh` with Python 3 and Lean 4.19.0 on PATH, or set `LEAN` to the executable. See [STATUS.md](STATUS.md) for the statement comparison, [the build guide](lean/README.md) for the site model and [AXIOMS.txt](AXIOMS.txt) for the dependencies.

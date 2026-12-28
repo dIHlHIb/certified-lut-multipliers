@@ -26,9 +26,13 @@ forbidden = re.compile(r"\b(sorry|sorryAx|admit|axiom|unsafe|implemented_by|exte
                        r"notation|infix[lr]?|prefix|postfix|syntax|macro|macro_rules|elab|"
                        r"elab_rules|run_cmd|run_tac|ofReduceBool)\b")
 report = []
-with tempfile.TemporaryDirectory() as work:
+work = tempfile.mkdtemp()
+try:
     base = [Path("lean") / (name + ".lean") for name in ("Products", "Tiles", "Wide")]
-    models = [Path("lean/Model.lean"), Path("lean/Optimal.lean")]
+    models = [Path("lean") / (name + ".lean") for name in
+              ("Model", "Optimal", "Claims", "PinProof", "Trace", "Demands", "Audit")]
+    models += sorted(Path("lean").glob("Proof_*.lean"))
+    models.append(Path("lean/Core.lean"))
     if set(base + models) != set(Path("lean").glob("*.lean")):
         raise SystemExit("Unexpected Lean file list")
     for file in base + models:
@@ -49,6 +53,11 @@ with tempfile.TemporaryDirectory() as work:
         if result.returncode:
             raise SystemExit(result.returncode)
         report.extend(line for line in result.stdout.splitlines() if "axioms" in line)
+finally:
+    for artifact in Path(work).iterdir():
+        if artifact.is_file():
+            artifact.unlink()
+    Path(work).rmdir()
 if not report or report != expected:
     raise SystemExit("Unexpected axiom report")
 print("Lean checks passed.")

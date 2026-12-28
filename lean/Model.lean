@@ -73,7 +73,7 @@ def Computes (a b c : BitVec 4) (ss : List Site) (p : Ports) : Prop :=
 def outputs (a b c : BitVec 4) : List Wire :=
   [0,1,2,3,4,5].map fun i x y => (selected a b c x y).extractLsb' i 1
 
-private theorem unpack : ∀ a b c d e f : BitVec 1,
+theorem unpack : ∀ a b c d e f : BitVec 1,
     let v := pack a b c d e f
     v.extractLsb' 0 1 = a ∧ v.extractLsb' 1 1 = b ∧ v.extractLsb' 2 1 = c ∧
     v.extractLsb' 3 1 = d ∧ v.extractLsb' 4 1 = e ∧ v.extractLsb' 5 1 = f := by

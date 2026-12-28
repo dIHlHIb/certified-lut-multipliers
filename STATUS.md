@@ -1,6 +1,6 @@
-# Partial Lean proof
+# Lean coverage of exact costs
 
-Lean checks the 49 BitVec circuit equations and proves site optimality for the 29 selected tiles.
+Lean checks all 49 BitVec circuit equations. [Core](lean/Claims.lean) states the joint cost result and [core_optima](lean/Core.lean) proves it.
 
 | Claim of the README and paper | Coverage |
 |---|---|
@@ -10,8 +10,10 @@ Lean checks the 49 BitVec circuit equations and proves site optimality for the 2
 | Construction of `n×3` products at 4+3(n−3) sites for every n ≥ 3 | **PROVED in part**: only the function for n = 4, 5 and 6. The count and general n are not in Lean |
 | Three sites suffice for every selected tile | **PROVED**. `tile_N_minimum` gives explicit sites and ports, with witness depths 2 for 28 masks and 3 for mask 15624 |
 | Three sites are necessary for each selected tile | **PROVED** by `lower` and the 29 separating test lists |
-| Minimum depths, counts for full products and the wider designs | Outside Lean |
-| Attainable-pair search, table of set counts, one-level matching | **NOT covered** |
+| Minimum depth at three sites | **PROVED** by the 29 tile optimum theorems. Twenty-eight need two levels. Row 15624 needs three |
+| 3×3 and 4×2, all eight sign cases | **PROVED** by `full_optima`. Four sites suffice and three are impossible. At one level five are necessary and sufficient except for `direct42_su`, which needs four |
+| Wider designs, resource counts | Outside Lean |
+| Free inversions, table of reachable set counts, exact one-level tile costs | Outside Lean. The theorem uses ordinary wires. The one-level lower bound of four for the 28 depth-two tiles suffices for the depth result |
 | Synthesis comparisons, public tile data, prior costs | **NOT covered** |
 
 ## Reading the statements
@@ -22,7 +24,8 @@ Lean checks the 49 BitVec circuit equations and proves site optimality for the 2
 * A product theorem extends both operands to the output width, with zeros for `u` and with the sign for `s`, and multiplies modulo that power of two. The output width is the sum of the operand widths, so every product fits and the equation gives the exact integer product.
 * All 49 functional identities are unconditional and quantify over all operand values.
 * In [Model.lean](lean/Model.lean) a site makes two outputs available from earlier wires. O5 reads address bit five as zero. O6 uses the selected sixth input. Constants, inputs and earlier wires are available for arbitrary reuse. Out-of-range pins mean a constant zero. There are no carry resources or free inverters.
-* [Optimal.lean](lean/Optimal.lean) proves `MinimumThree` for each of the 29 masks. Every three-site witness reduces to the corresponding definition in Tiles.lean. The checked depth follows the connected pins. The lower bound uses only that the seven primary wires, two constants and six output wires have pairwise distinct signatures on the supplied tests. A circuit with k sites supplies 9+2k wires including inputs and constants. Depth optimality and the stronger relaxation allowing arbitrary free inversions are separate paper arguments.
+* [Optimal.lean](lean/Optimal.lean) proves `MinimumThree` for each of the 29 masks. Every three-site witness reduces to the corresponding definition in Tiles.lean. The checked depth follows the connected pins. The lower bound uses only that the seven primary wires, two constants and six output wires have pairwise distinct signatures on the supplied tests. A circuit with k sites supplies 9+2k wires including inputs and constants. [Trace.lean](lean/Trace.lean) extracts the port depths and common-pin constraints of every such implementation. [Audit.lean](lean/Audit.lean) proves the lower bounds from independently checkable certificates. [The guide](lean/README.md) explains the proof.
+* For the small products the same model accepts a seventh independent input. The required function ignores x₃ for 3×3 and y₂ for 4×2. All 128 rows are quantified. The supplied site lists use only the six operand bits and constants as primary sources. The extra input is harmless for lower bounds since tying it low gives a six-input circuit. Signed operands are sign-extended before six-bit multiplication. The result is compared as a six-bit pattern padded with zeros.
 
 The match between the Lean definitions and the Verilog is not itself a theorem. [translate.py](translate.py) rebuilds the three circuit files Products.lean, Tiles.lean and Wide.lean from `extra.v`, `products.v` and `tiles.tsv` and requires them to be identical. `check.sh` runs it first. The binary model of the LUT primitives is an assumption, and hardware behavior is outside the proof.
 
@@ -32,4 +35,4 @@ The match between the Lean definitions and the Verilog is not itself a theorem. 
 
 All 49 original circuit identities are proved by exhaustive evaluation in the Lean kernel (`decide +kernel`, 5,888 input rows in total). They depend only on `propext` and `Quot.sound`. **No named theorem depends on `Lean.ofReduceBool`.** Beside each original theorem an anonymous `example` states the same equation and proves it with `bv_decide`, which replays a SAT certificate and does use `Lean.ofReduceBool`. These examples are a second check and nothing depends on them. They are skipped by default. `sh check.sh --sat` includes them and needs the SAT solver shipped with Lean.
 
-The additional proofs also use `Classical.choice`. The formalization used AI extensively. An independent AI reader compared the added Lean statements with the text. No human expert or journal has reviewed this work.
+The additional proofs also use `Classical.choice`. Author dIHlHIb. The new cost proofs and text are AI-made without human review. The formalization used AI extensively. An independent AI reader compared the earlier Lean statements with the text. No human expert or journal has reviewed this work.
